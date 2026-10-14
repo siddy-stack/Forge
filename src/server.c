@@ -21,7 +21,8 @@ static volatile sig_atomic_t forge_shutdown_requested = 0;
 
 enum
 {
-    FORGE_SERVER_EVENT_WAIT_TIMEOUT_MS = 1000
+    FORGE_SERVER_EVENT_WAIT_TIMEOUT_MS = 1000,
+    FORGE_SERVER_METRICS_EVENT_INTERVAL_MS = 1000
 };
 
 static void forge_server_handle_signal(int signal_number)
@@ -326,6 +327,7 @@ static void forge_server_run_event_loop(
     ForgeLogBook *logs, ForgeManagementApi *management_api)
 {
     ForgeMetrics previous_metrics = *metrics;
+    uint64_t last_metrics_event_ms = 0;
     int accepting_connections = 1;
 
     while (!forge_shutdown_requested)
@@ -376,8 +378,13 @@ static void forge_server_run_event_loop(
             forge_management_api_publish_event(management_api, event_loop,
                                                metrics, "server_warning");
         }
-        forge_management_api_publish_metrics(management_api, event_loop,
-                                             metrics);
+        if (forge_metrics_get_uptime_ms(metrics) - last_metrics_event_ms >=
+            FORGE_SERVER_METRICS_EVENT_INTERVAL_MS)
+        {
+            forge_management_api_publish_metrics(management_api, event_loop,
+                                                 metrics);
+            last_metrics_event_ms = forge_metrics_get_uptime_ms(metrics);
+        }
         previous_metrics = *metrics;
     }
 }

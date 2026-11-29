@@ -133,6 +133,7 @@ forge_server_accept_clients(int server_file_descriptor,
             continue;
         }
 
+        connection->id = metrics->total_connections + 1U;
         forge_connection_activate(connection);
         forge_metrics_record_connection_open(metrics);
         forge_log_record(logs, forge_metrics_get_uptime_ms(metrics),
@@ -239,12 +240,26 @@ static void forge_server_handle_event(
     int file_descriptor = event->fd;
     uint32_t events = event->events;
     int disconnect_file_descriptor = -1;
+    int was_accepting = *accepting_connections;
 
     if (forge_management_api_handle_event(
             management_api, event_loop, event, metrics, connection_manager,
             logs, &forge_shutdown_requested, accepting_connections,
             &disconnect_file_descriptor))
     {
+        if (was_accepting != *accepting_connections)
+        {
+            int result = *accepting_connections != 0
+                             ? forge_event_loop_add(
+                                   event_loop, server_file_descriptor, EPOLLIN)
+                             : forge_event_loop_remove(event_loop,
+                                                       server_file_descriptor);
+            if (result == -1)
+            {
+                *accepting_connections = was_accepting;
+            }
+        }
+
         if (disconnect_file_descriptor >= 0)
         {
             forge_server_remove_connection(event_loop, connection_manager,
@@ -262,11 +277,13 @@ static void forge_server_handle_event(
         return;
     }
 
-    if (file_descriptor == server_file_descriptor &&
-        accepting_connections != NULL && *accepting_connections != 0)
+    if (file_descriptor == server_file_descriptor)
     {
-        forge_server_accept_clients(server_file_descriptor, event_loop,
-                                    connection_manager, metrics, logs);
+        if (*accepting_connections != 0)
+        {
+            forge_server_accept_clients(server_file_descriptor, event_loop,
+                                        connection_manager, metrics, logs);
+        }
 
         return;
     }
@@ -356,6 +373,7 @@ static void forge_server_run_event_loop(
 
         forge_server_remove_idle_connections(event_loop, connection_manager,
                                              metrics, logs);
+        forge_management_api_expire_clients(management_api, event_loop);
         if (metrics->total_connections > previous_metrics.total_connections)
         {
             forge_management_api_publish_event(management_api, event_loop,

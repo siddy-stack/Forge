@@ -43,7 +43,7 @@ void forge_log_record(ForgeLogBook *log_book, uint64_t uptime_ms,
 }
 
 void forge_log_write(ForgeLogBook *log_book, uint64_t uptime_ms,
-                     ForgeLogLevel level, const char *component,
+                     const char *component, ForgeLogLevel level,
                      const char *format, ...)
 {
     if (log_book == NULL || component == NULL || format == NULL)

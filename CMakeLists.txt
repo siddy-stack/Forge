@@ -256,6 +256,7 @@ target_include_directories(forge_protocol_client
 
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(forge_protocol_client PRIVATE
+        -UNDEBUG
         -Wall
         -Wextra
         -Wpedantic
@@ -307,86 +308,35 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 
 # ============================================================
-# Sanitizers
+# Unit test registration and sanitizers
 # ============================================================
 
-option(
-    FORGE_ENABLE_SANITIZERS
-    "Enable AddressSanitizer and UndefinedBehaviorSanitizer"
-    OFF
+enable_testing()
+
+option(FORGE_ENABLE_SANITIZERS
+    "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF
 )
 
-if(FORGE_ENABLE_SANITIZERS)
-    if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
-
-        set(FORGE_SANITIZER_FLAGS
+function(forge_enable_sanitizers target)
+    if(FORGE_ENABLE_SANITIZERS AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(${target} PRIVATE
             -fsanitize=address,undefined
+            -fno-sanitize-recover=undefined
             -fno-omit-frame-pointer
         )
-
-        target_compile_options(forge PRIVATE
-            ${FORGE_SANITIZER_FLAGS}
-        )
-
-        target_link_options(forge PRIVATE
-            -fsanitize=address,undefined
-        )
-
-        target_compile_options(forge_protocol_test PRIVATE
-            ${FORGE_SANITIZER_FLAGS}
-        )
-
-        target_link_options(forge_protocol_test PRIVATE
-            -fsanitize=address,undefined
-        )
-
-        target_compile_options(forge_protocol_client PRIVATE
-            ${FORGE_SANITIZER_FLAGS}
-        )
-
-        target_link_options(forge_protocol_client PRIVATE
-            -fsanitize=address,undefined
-        )
-
-        target_compile_options(forge_connection_test PRIVATE
-            ${FORGE_SANITIZER_FLAGS}
-        )
-
-        target_link_options(forge_connection_test PRIVATE
-            -fsanitize=address,undefined
-        )
-
-        target_compile_options(forge_connection_manager_test PRIVATE
-            ${FORGE_SANITIZER_FLAGS}
-        )
-
-        target_link_options(forge_connection_manager_test PRIVATE
-            -fsanitize=address,undefined
-        )
-
-        target_compile_options(forge_client_handler_test PRIVATE
-            ${FORGE_SANITIZER_FLAGS}
-        )
-
-        target_link_options(forge_client_handler_test PRIVATE
-            -fsanitize=address,undefined
-        )
-
-        target_compile_options(forge_metrics_test PRIVATE
-            ${FORGE_SANITIZER_FLAGS}
-        )
-
-        target_link_options(forge_metrics_test PRIVATE
-            -fsanitize=address,undefined
-        )
-
-        target_compile_options(forge_management_api_test PRIVATE
-            ${FORGE_SANITIZER_FLAGS}
-        )
-
-        target_link_options(forge_management_api_test PRIVATE
-            -fsanitize=address,undefined
-        )
-
+        target_link_options(${target} PRIVATE -fsanitize=address,undefined)
     endif()
-endif()
+endfunction()
+
+foreach(unit IN ITEMS protocol connection connection_manager client_handler
+                      management_api metrics)
+    set(target forge_${unit}_test)
+    add_test(NAME ${target} COMMAND ${target})
+    if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(${target} PRIVATE -UNDEBUG)
+    endif()
+    forge_enable_sanitizers(${target})
+endforeach()
+
+forge_enable_sanitizers(forge)
+forge_enable_sanitizers(forge_protocol_client)

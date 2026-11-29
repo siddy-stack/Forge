@@ -41,6 +41,7 @@ void forge_connection_init(ForgeConnection *connection, int file_descriptor)
     }
 
     connection->fd = file_descriptor;
+    connection->id = 0;
 
     connection->state = FORGE_CONNECTION_ACCEPTED;
     connection->input_size = 0;
@@ -129,7 +130,10 @@ uint64_t forge_connection_get_time_ms(void)
         return 0;
     }
 
-    return (uint64_t)time.tv_sec * 1000U + (uint64_t)time.tv_nsec / 1000000U;
+    uint64_t seconds_ms = (uint64_t)time.tv_sec * 1000U;
+    uint64_t fractional_ms = (uint64_t)time.tv_nsec / 1000000U;
+
+    return seconds_ms + fractional_ms;
 }
 
 void forge_connection_touch(ForgeConnection *connection)

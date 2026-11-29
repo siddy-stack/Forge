@@ -35,6 +35,8 @@ jobs:
         run: |
           chmod +x scripts/audit.sh
           ./scripts/audit.sh
+      - name: Run management HTTP integration tests
+        run: python3 tests/test_management_http.py build/forge -v
 
   sanitizer:
     name: Sanitizer Build
@@ -63,6 +65,8 @@ jobs:
         run: |
           cmake --build build-sanitizer
 
-      - name: Run protocol tests with sanitizers
-        run: |
-          ./build-sanitizer/forge_protocol_test
+      - name: Run all unit tests with ASan and UBSan
+        env:
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: ctest --test-dir build-sanitizer --output-on-failure

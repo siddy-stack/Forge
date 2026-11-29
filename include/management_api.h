@@ -39,6 +39,8 @@ typedef struct
     int is_event_stream;
     ForgeManagementCommand command;
     int command_fd;
+    uint64_t command_connection_id;
+    uint64_t deadline_ms;
 } ForgeManagementClient;
 
 typedef struct
@@ -59,6 +61,9 @@ void forge_management_api_stop(ForgeManagementApi *api,
 
 int forge_management_api_handles_fd(const ForgeManagementApi *api,
                                     int file_descriptor);
+
+void forge_management_api_expire_clients(ForgeManagementApi *api,
+                                         ForgeEventLoop *event_loop);
 
 void forge_management_api_publish_metrics(ForgeManagementApi *api,
                                           ForgeEventLoop *event_loop,

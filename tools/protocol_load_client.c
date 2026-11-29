@@ -11,6 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <sys/time.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -42,7 +43,13 @@ static int forge_load_connect(void)
                                   .sin_port = htons(8080),
                                   .sin_addr.s_addr = htonl(INADDR_LOOPBACK)};
 
+    const struct timeval timeout = {.tv_sec = 5};
+
     if (file_descriptor < 0 ||
+        setsockopt(file_descriptor, SOL_SOCKET, SO_RCVTIMEO, &timeout,
+                   sizeof(timeout)) == -1 ||
+        setsockopt(file_descriptor, SOL_SOCKET, SO_SNDTIMEO, &timeout,
+                   sizeof(timeout)) == -1 ||
         connect(file_descriptor, (struct sockaddr *)&address,
                 sizeof(address)) == -1)
     {
@@ -63,8 +70,8 @@ static int forge_load_send_all(int file_descriptor, const uint8_t *buffer,
 
     while (offset < length)
     {
-        ssize_t sent =
-            send(file_descriptor, buffer + offset, length - offset, 0);
+        ssize_t sent = send(file_descriptor, buffer + offset, length - offset,
+                            MSG_NOSIGNAL);
 
         if (sent <= 0)
         {
@@ -79,7 +86,7 @@ static int forge_load_send_all(int file_descriptor, const uint8_t *buffer,
     return 0;
 }
 
-static int forge_load_receive_pong(int file_descriptor)
+static int forge_load_receive_pong(int file_descriptor, uint32_t request_id)
 {
     uint8_t buffer[FORGE_PROTOCOL_HEADER_SIZE];
     size_t size = 0;
@@ -103,7 +110,8 @@ static int forge_load_receive_pong(int file_descriptor)
         if (forge_protocol_decode(buffer, size, &message, &consumed) == 1)
         {
             return message.type == FORGE_MESSAGE_PONG &&
-                           message.payload_length == 0U
+                           message.payload_length == 0U &&
+                           message.request_id == request_id
                        ? 0
                        : -1;
         }
@@ -190,7 +198,8 @@ int main(int argument_count, char **arguments)
             sent_at = forge_load_now_us();
             if (forge_load_send_all(connections[index], buffer,
                                     (size_t)encoded) == -1 ||
-                forge_load_receive_pong(connections[index]) == -1)
+                forge_load_receive_pong(connections[index],
+                                        message.request_id) == -1)
             {
                 break;
             }
@@ -218,5 +227,13 @@ int main(int argument_count, char **arguments)
     }
     free(connections);
     free(latencies);
-    return completed == connected * (size_t)messages_per_connection ? 0 : 1;
+    size_t expected =
+        (size_t)requested_connections * (size_t)messages_per_connection;
+    if (completed != expected)
+    {
+        fprintf(stderr, "Completed %zu of %zu requested PING/PONG exchanges.\n",
+                completed, expected);
+        return 1;
+    }
+    return 0;
 }

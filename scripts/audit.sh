@@ -33,12 +33,7 @@ cmake --build build
 echo
 echo "[4/7] Running unit tests..."
 
-./build/forge_protocol_test
-./build/forge_connection_test
-./build/forge_connection_manager_test
-./build/forge_client_handler_test
-./build/forge_metrics_test
-./build/forge_management_api_test
+ctest --test-dir build --output-on-failure
 
 echo
 echo "[5/7] Running cppcheck..."

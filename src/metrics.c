@@ -14,7 +14,10 @@ static uint64_t forge_metrics_get_time_ms(void)
         return 0;
     }
 
-    return (uint64_t)time.tv_sec * 1000U + (uint64_t)time.tv_nsec / 1000000U;
+    uint64_t seconds_ms = (uint64_t)time.tv_sec * 1000U;
+    uint64_t fractional_ms = (uint64_t)time.tv_nsec / 1000000U;
+
+    return seconds_ms + fractional_ms;
 }
 
 void forge_metrics_init(ForgeMetrics *metrics)

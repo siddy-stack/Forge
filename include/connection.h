@@ -34,6 +34,7 @@ typedef struct
     size_t output_offset;
 
     uint64_t last_activity_ms;
+    uint64_t id;
 } ForgeConnection;
 
 void forge_connection_init(ForgeConnection *connection, int file_descriptor);

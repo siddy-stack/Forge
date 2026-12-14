@@ -1,0 +1,79 @@
+name: Forge Deployment Validation
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+      - master
+
+jobs:
+  docker:
+    name: Build and smoke-test Docker deployment
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Compose configuration
+        run: docker compose config --quiet
+
+      - name: Build container image
+        run: docker build --tag forge:m10-ci .
+
+      - name: Start Forge with isolated management listener
+        run: |
+          docker run -d --name forge-m10 --init \
+            -e FORGE_MANAGEMENT_TOKEN=forge-ci-secret-token-123456789abcdef \
+            -p 127.0.0.1:8080:8080/tcp forge:m10-ci
+
+      - name: Verify container health and TCP PING/PONG
+        run: |
+          python3 - <<'PY'
+          import socket
+          import struct
+          import subprocess
+          import time
+
+          ready = False
+          for _ in range(60):
+              status = subprocess.run(
+                  ["docker", "inspect", "-f", "{{.State.Health.Status}}", "forge-m10"],
+                  capture_output=True, text=True, check=True,
+              ).stdout.strip()
+              if status == "healthy":
+                  ready = True
+                  break
+              if status == "unhealthy":
+                  raise SystemExit("Forge Docker healthcheck failed")
+              time.sleep(1)
+          if not ready:
+              raise SystemExit("Forge Docker healthcheck timed out")
+
+          ping = struct.pack("!HBBHIIH", 0x4647, 1, 1, 0, 0, 42, 0)
+          with socket.create_connection(("127.0.0.1", 8080), timeout=5) as sock:
+              sock.settimeout(5)
+              sock.sendall(ping)
+              header = b""
+              while len(header) < 16:
+                  part = sock.recv(16 - len(header))
+                  if not part:
+                      raise SystemExit("Forge closed before PONG header")
+                  header += part
+              magic, version, kind = struct.unpack_from("!HBB", header)
+              if (magic, version, kind) != (0x4647, 1, 2):
+                  raise SystemExit("Unexpected Forge PONG")
+          print("Docker healthcheck and PING/PONG passed")
+          PY
+
+      - name: Capture container logs
+        if: always()
+        run: docker logs forge-m10 || true
+
+      - name: Stop test container
+        if: always()
+        run: docker rm -f forge-m10 || true

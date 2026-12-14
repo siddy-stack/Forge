@@ -1,27 +1,17 @@
----
-
-# `.gitignore`
-```gitignore
-# ==============================
-# Build
-# ==============================
-
+# Build outputs
 build/
 build-*/
+buiild/
 cmake-build-*/
 CMakeFiles/
 CMakeCache.txt
 cmake_install.cmake
-Makefile
 compile_commands.json
 CTestTestfile.cmake
+Makefile
 _deps/
 
-
-# ==============================
-# Compiled files
-# ==============================
-
+# Artifacts
 *.o
 *.obj
 *.a
@@ -30,96 +20,59 @@ _deps/
 *.dll
 *.exe
 *.out
+*.gcda
+*.gcno
+*.profraw
+*.dSYM/
 
+# Credentials / environment
+.env
+.env.*
+!.env.example
+*.secret
+*.pem
+*.key
 
-# ==============================
-# Debugging
-# ==============================
-
-core
-core.*
-*.core
-gdb_history
-
-
-# ==============================
-# IDE - VS Code
-# ==============================
-
+# Editors and caches
+.cache/
 .vscode/
 !.vscode/settings.json
 !.vscode/tasks.json
 !.vscode/launch.json
 !.vscode/extensions.json
-
-
-# ==============================
-# Visual Studio
-# ==============================
-
+.idea/
 .vs/
+*.iml
 *.suo
 *.user
 *.userosscache
 *.sln.docstates
 
-
-# ==============================
-# CLion / JetBrains
-# ==============================
-
-.idea/
-*.iml
-
-
-# ==============================
-# OS files
-# ==============================
-
-.DS_Store
-Thumbs.db
-Desktop.ini
-
-
-# ==============================
-# Logs
-# ==============================
-
+# Logs and temp
 *.log
 logs/
-
-
-# ==============================
-# Temporary files
-# ==============================
-
+audit-results.txt
+core
+core.*
+*.core
+gdb_history
 *.tmp
 *.temp
 *.swp
 *.swo
 *~
+.DS_Store
+Thumbs.db
+Desktop.ini
 
-# ==============================
-# CMake
-# ==============================
-CMakeCache.txt
-CMakeFiles/
-cmake_install.cmake
-compile_commands.json
-Makefile
-
-
-# ==============================
-# Debug / sanitizer output
-# ==============================
-*.dSYM/
-*.gcda
-*.gcno
-*.profraw
-
-# ==============================
-# Executables
-# ==============================
+# Built targets
 forge
 forge_protocol_test
 forge_protocol_client
+forge_connection_test
+forge_connection_manager_test
+forge_client_handler_test
+forge_metrics_test
+forge_management_api_test
+forge_load_client
+forge_protocol_load_client

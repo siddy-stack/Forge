@@ -36,7 +36,7 @@ ListenAddress 127.0.0.1
 HostKey $test_dir/host
 AuthorizedKeysFile $test_dir/authorized_keys
 PidFile $test_dir/sshd.pid
-UsePAM no
+UsePAM yes
 PubkeyAuthentication yes
 PasswordAuthentication no
 KbdInteractiveAuthentication no
@@ -91,7 +91,7 @@ for attempt in $(seq 1 40); do
     if ! kill -0 "$ssh_pid" 2>/dev/null; then
         echo "SSH tunnel exited before becoming ready." >&2
         cat "$test_dir/tunnel.log" >&2
-        cat "$test_dir/sshd.log" >&2
+        sudo cat "$test_dir/sshd.log" >&2
         exit 1
     fi
     sleep 0.25

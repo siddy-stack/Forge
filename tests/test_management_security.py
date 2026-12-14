@@ -3,6 +3,7 @@
 
 import json
 import os
+import secrets
 import subprocess
 import sys
 import time
@@ -10,7 +11,7 @@ import urllib.error
 import urllib.request
 
 BASE = "http://127.0.0.1:8081"
-TOKEN = "forge-ci-test-secret-123456789"
+TOKEN = secrets.token_hex(32)
 
 
 def request(method, path, token=None, origin=None):
@@ -29,6 +30,22 @@ def request(method, path, token=None, origin=None):
 
 def main():
     env = os.environ.copy()
+    env["FORGE_REQUIRE_MANAGEMENT_TOKEN"] = "1"
+
+    # A deployment without an authentic configured token must fail to start.
+    missing_token = env.copy()
+    missing_token.pop("FORGE_MANAGEMENT_TOKEN", None)
+    probe = subprocess.run(
+        ["./build/forge"],
+        env=missing_token,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+        timeout=5,
+        check=False,
+    )
+    if probe.returncode == 0:
+        raise AssertionError("Forge started a deployment without a management token")
+
     env["FORGE_MANAGEMENT_TOKEN"] = TOKEN
     server = subprocess.Popen(
         ["./build/forge"],

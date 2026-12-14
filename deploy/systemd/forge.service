@@ -8,7 +8,9 @@ Type=simple
 User=forge
 Group=forge
 WorkingDirectory=/opt/forge
-EnvironmentFile=-/etc/forge/forge.env
+# Require a real private env file; fail service startup when missing.
+EnvironmentFile=/etc/forge/forge.env
+Environment=FORGE_REQUIRE_MANAGEMENT_TOKEN=1
 ExecStart=/opt/forge/bin/forge
 Restart=on-failure
 RestartSec=3s

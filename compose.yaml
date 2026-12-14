@@ -7,9 +7,12 @@ services:
     restart: unless-stopped
     init: true
     stop_grace_period: 15s
+    # Deployment credentials are mandatory. Create a unique .env with
+    # bash scripts/generate_management_env.sh (never use .env.example values).
     env_file:
-      - path: .env
-        required: false
+      - .env
+    # Only the multiplayer TCP listener is published, on host loopback.
+    # Port 8081 stays inside the container and binds to its own loopback.
     ports:
       - "127.0.0.1:8080:8080/tcp"
     security_opt:

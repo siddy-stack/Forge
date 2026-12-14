@@ -19,6 +19,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Generate unique CI-only management token
+        run: bash scripts/generate_management_env.sh .env
+
       - name: Validate Compose configuration
         run: docker compose config --quiet
 
@@ -28,7 +31,8 @@ jobs:
       - name: Start Forge with isolated management listener
         run: |
           docker run -d --name forge-m10 --init \
-            -e FORGE_MANAGEMENT_TOKEN=forge-ci-secret-token-123456789abcdef \
+            --env-file .env \
+            -e FORGE_REQUIRE_MANAGEMENT_TOKEN=1 \
             -p 127.0.0.1:8080:8080/tcp forge:m10-ci
 
       - name: Verify container health and TCP PING/PONG
@@ -54,6 +58,30 @@ jobs:
           if not ready:
               raise SystemExit("Forge Docker healthcheck timed out")
 
+          # Verify that 8081 is bound to the container's loopback only,
+          # not published on the host or reachable from a host process.
+          import json
+          port_bindings = json.loads(subprocess.check_output(
+              ["docker", "inspect", "-f", "{{json .NetworkSettings.Ports}}", "forge-m10"],
+              text=True,
+          ))
+          forge_bindings = port_bindings.get("8080/tcp")
+          if not forge_bindings or any(binding["HostIp"] != "127.0.0.1" for binding in forge_bindings):
+              raise SystemExit("Multiplayer listener must be mapped to host loopback")
+          if port_bindings.get("8081/tcp"):
+              raise SystemExit("Management port 8081 was published on the host")
+
+          with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+              probe.settimeout(1)
+              if probe.connect_ex(("127.0.0.1", 8081)) == 0:
+                  raise SystemExit("Management port 8081 is reachable from the host")
+
+          tcp_table = subprocess.check_output(
+              ["docker", "exec", "forge-m10", "cat", "/proc/net/tcp"], text=True
+          )
+          if "0100007F:1F91" not in tcp_table or "00000000:1F91" in tcp_table:
+              raise SystemExit("Management API must listen only on container 127.0.0.1")
+
           ping = struct.pack("!HBBHIIH", 0x4647, 1, 1, 0, 0, 42, 0)
           with socket.create_connection(("127.0.0.1", 8080), timeout=5) as sock:
               sock.settimeout(5)
@@ -74,6 +102,8 @@ jobs:
         if: always()
         run: docker logs forge-m10 || true
 
-      - name: Stop test container
+      - name: Stop test container and remove ephemeral credentials
         if: always()
-        run: docker rm -f forge-m10 || true
+        run: |
+          docker rm -f forge-m10 || true
+          rm -f .env

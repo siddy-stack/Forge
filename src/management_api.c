@@ -512,7 +512,7 @@ static int forge_management_api_build_event(char *response,
 /*
  * Administrative requests require an explicitly configured token.
  * Only inspect HTTP header lines, not the request body. The optional
- * Origin header is rejected for foreign browser origins.
+ * Administrative controls are unavailable without an explicit token.
  */
 static int forge_management_api_is_authorized(const ForgeManagementApi *api,
                                               const ForgeManagementClient *client)

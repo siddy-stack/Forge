@@ -107,3 +107,59 @@ jobs:
         run: |
           docker rm -f forge-m10 || true
           rm -f .env
+
+  private_management:
+    name: M11 Private Management Tunnel Boundary
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate disposable management credential
+        run: bash scripts/generate_management_env.sh .env
+
+      - name: Validate M11 Compose configuration
+        run: |
+          docker compose -f compose.yaml -f compose.management-ssh.yaml config --quiet
+          bash -n scripts/forge_management_tunnel.sh
+
+      - name: Start Forge and private management bridge
+        run: |
+          docker compose -f compose.yaml -f compose.management-ssh.yaml up --build -d
+
+      - name: Verify bridge responsiveness
+        run: |
+          success=0
+          for i in $(seq 1 60); do
+            if curl --silent --fail --max-time 2 http://127.0.0.1:18081/api/status > /dev/null; then
+              success=1
+              break
+            fi
+            sleep 1
+          done
+          test "$success" -eq 1
+
+      - name: Check localhost-only port publishing and admin controls
+        run: |
+          python3 tests/test_management_bridge.py
+
+      - name: Install OpenSSH server for end-to-end tunnel test
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y openssh-server
+
+      - name: Verify key-only SSH tunneling into private dashboard
+        run: |
+          bash tests/test_management_tunnel.sh
+
+      - name: Capture bridge logs
+        if: always()
+        run: |
+          docker compose -f compose.yaml -f compose.management-ssh.yaml logs --tail=80 || true
+
+      - name: Remove staging containers and disposable credential
+        if: always()
+        run: |
+          docker compose -f compose.yaml -f compose.management-ssh.yaml down --remove-orphans || true
+          rm -f .env

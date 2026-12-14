@@ -75,3 +75,14 @@ Expected JSON includes `"status":"running"` and `"service":"forge"`. CI addition
 Generate a **new** token separately for every environment. Do not copy CI test credentials or checked-in examples into real deployments. The generator writes a private file without printing the token and will not overwrite an existing token. To rotate credentials, stop the service, securely replace its environment file with a freshly generated file, restart the service, and reconfigure any authorized local clients using the new token. Avoid recording a token in the shell history or CI logs.
 
 Deployment validation checks that the management HTTP listener is bound to container loopback and cannot be connected to on host TCP 8081. This protects the default staging topology; a future authenticated HTTPS management gateway must be reviewed separately before adding remote access. Do not add `-p 8081:8081` to Docker commands or expose host TCP 8081 via a firewall.
+
+
+## M11 — Remote administration using SSH
+
+The M10 deployment keeps the management API private by default. To access
+the embedded dashboard on a remote Linux VPS without making its HTTP port
+public, use the opt-in Docker bridge and SSH-only tunnel documented in
+[Remote Management](remote-management.md). This keeps the management API
+at container loopback `127.0.0.1:8081` and exposes only a separate
+host-loopback bridge `127.0.0.1:18081` for authorized SSH users.
+Do not publish either management port on an internet-facing interface.

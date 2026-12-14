@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/epoll.h>
 #include <sys/socket.h>
 #include <unistd.h>
@@ -508,20 +509,80 @@ static int forge_management_api_build_event(char *response,
     return written < 0 || (size_t)written >= response_size ? -1 : written;
 }
 
-static int
-forge_management_api_is_authorized(const ForgeManagementApi *api,
-                                   const ForgeManagementClient *client)
+/*
+ * Administrative requests require an explicitly configured token.
+ * Only inspect HTTP header lines, not the request body. The optional
+ * Origin header is rejected for foreign browser origins.
+ */
+static int forge_management_api_is_authorized(const ForgeManagementApi *api,
+                                              const ForgeManagementClient *client)
 {
-    char header[FORGE_MANAGEMENT_TOKEN_SIZE + 32U];
+    static const char prefix[] = "Bearer ";
+    const char *line;
+    const char *headers_end;
+    size_t token_length;
+    unsigned int mismatch = 0U;
+    int authorization_count = 0;
 
     if (api == NULL || client == NULL || api->auth_token[0] == '\0')
     {
-        return 1;
+        return 0;
     }
 
-    (void)snprintf(header, sizeof(header), "\r\nAuthorization: Bearer %s\r\n",
-                   api->auth_token);
-    return strstr(client->request, header) != NULL;
+    headers_end = strstr(client->request, "\r\n\r\n");
+    if (headers_end == NULL)
+    {
+        return 0;
+    }
+
+    token_length = strlen(api->auth_token);
+    line = strstr(client->request, "\r\n");
+    if (line == NULL)
+    {
+        return 0;
+    }
+
+    line += 2;
+    while (line < headers_end)
+    {
+        const char *end = strstr(line, "\r\n");
+        static const char name[] = "Authorization:";
+        const char *value;
+        size_t length;
+
+        if (end == NULL || end > headers_end)
+        {
+            return 0;
+        }
+
+        if ((size_t)(end - line) >= sizeof(name) - 1U &&
+            strncasecmp(line, name, sizeof(name) - 1U) == 0)
+        {
+            authorization_count++;
+            value = line + sizeof(name) - 1U;
+            while (value < end && (*value == ' ' || *value == '\t'))
+            {
+                value++;
+            }
+
+            length = (size_t)(end - value);
+            if (length != sizeof(prefix) - 1U + token_length ||
+                memcmp(value, prefix, sizeof(prefix) - 1U) != 0)
+            {
+                return 0;
+            }
+
+            for (size_t index = 0; index < token_length; index++)
+            {
+                mismatch |= (unsigned char)value[sizeof(prefix) - 1U + index] ^
+                            (unsigned char)api->auth_token[index];
+            }
+        }
+
+        line = end + 2;
+    }
+
+    return authorization_count == 1 && mismatch == 0U;
 }
 
 static int forge_management_api_prepare_response(
@@ -539,18 +600,23 @@ static int forge_management_api_prepare_response(
     client->command = FORGE_MANAGEMENT_COMMAND_NONE;
     client->command_fd = -1;
     client->request[client->request_size] = '\0';
-    if (!forge_management_api_is_authorized(api, client))
+    parsed_fields = sscanf(client->request, "%7s %255s", method, path);
+
+    /* Read-only endpoints remain usable locally without credentials.
+     * No administrative POST is permitted without a configured token.
+     */
+    if (parsed_fields == 2 && strcmp(method, "POST") == 0 &&
+        !forge_management_api_is_authorized(api, client))
     {
         response_size = forge_management_write_http_response(
             client->response, sizeof(client->response),
-            (ForgeHttpStatus){.code = 401, .text = "Unauthorized"},
+            (ForgeHttpStatus){.code = 403, .text = "Forbidden"},
             (ForgeHttpResponseContent){.content_type = "application/json",
-                                       .body = "{\"error\":\"unauthorized\"}"});
+                                       .body = "{\"error\":\"admin token required\"}"});
         client->response_size = (size_t)response_size;
         client->response_offset = 0;
         return response_size < 0 ? -1 : 0;
     }
-    parsed_fields = sscanf(client->request, "%7s %255s", method, path);
 
     if (parsed_fields != 2)
     {
@@ -852,10 +918,17 @@ int forge_management_api_start(ForgeManagementApi *api,
     api->port = port;
     {
         const char *token = getenv("FORGE_MANAGEMENT_TOKEN");
-        if (token != NULL)
+        if (token != NULL && token[0] != '\0')
         {
-            (void)snprintf(api->auth_token, sizeof(api->auth_token), "%s",
-                           token);
+            size_t length = strlen(token);
+            if (length < 16U || length >= sizeof(api->auth_token))
+            {
+                fprintf(stderr,
+                        "FORGE_MANAGEMENT_TOKEN must be 16-127 characters.\n");
+                forge_management_api_stop(api, event_loop);
+                return -1;
+            }
+            memcpy(api->auth_token, token, length + 1U);
         }
     }
 

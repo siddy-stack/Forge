@@ -1,0 +1,16 @@
+.git
+.github
+.cache
+.vscode
+.idea
+build
+build-*
+buiild
+*.o
+*.a
+*.so
+*.log
+.env
+.env.*
+!.env.example
+audit-results.txt

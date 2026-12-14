@@ -1,4 +1,4 @@
-# Build output
+# Build outputs
 build/
 build-*/
 buiild/
@@ -6,21 +6,12 @@ cmake-build-*/
 CMakeFiles/
 CMakeCache.txt
 cmake_install.cmake
-Makefile
 compile_commands.json
+Makefile
 CTestTestfile.cmake
 _deps/
 
-# Artifacts and IDE caches
-.cache/
-.vscode/
-!.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/launch.json
-!.vscode/extensions.json
-.idea/
-.vs/
-*.iml
+# Binary objects
 *.o
 *.obj
 *.a
@@ -29,45 +20,53 @@ _deps/
 *.dll
 *.exe
 *.out
-*.log
-logs/
+
+# Debugging, tooling and editor
+.cache/
+.vscode/
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+.vs/
+*.suo
+*.user
+*.iml
 core
 core.*
 *.core
-*.gcda
-*.gcno
-*.profraw
-*.dSYM/
+gdb_history
 
-# Secret local deployment configuration
+# Environment and secrets
 .env
 .env.*
 !.env.example
-deploy/systemd/forge.env
+*.pem
+*.key
 
-# Temporary / OS files
+# Logs, temporary files and generated benchmark output
+*.log
+logs/
 *.tmp
 *.temp
 *.swp
 *.swo
 *~
+audit-results.txt
+
+# OS files
 .DS_Store
 Thumbs.db
 Desktop.ini
 
-# Generated testing evidence
-audit-results.txt
+# Sanitizer/profiler output
+*.dSYM/
+*.gcda
+*.gcno
+*.profraw
 
-# Secrets and generated caches
-.env
-.env.*
-!.env.example
-.cache/
-buiild/
-
-# Deployment secrets and generated data
-.env
-.env.*
-!.env.example
-.cache/
-buiild/
+# Executables
+forge
+forge_protocol_test
+forge_protocol_client

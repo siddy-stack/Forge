@@ -110,3 +110,29 @@ jobs:
           name: forge-benchmark-results
           path: build/benchmark-results/
           if-no-files-found: warn
+
+  stress:
+    name: M9 Connection Saturation (up to 10000)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Forge
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel 2
+
+      - name: Run 100, 1000, 5000 and 10000-client stress profiles
+        run: |
+          python3 tools/stress_connections.py --counts 100 1000 5000 10000 --parallel 128
+
+      - name: Upload stress results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forge-connection-stress-results
+          path: build/stress-results/
+          if-no-files-found: warn

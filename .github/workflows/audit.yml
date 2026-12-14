@@ -36,6 +36,10 @@ jobs:
           chmod +x scripts/audit.sh
           ./scripts/audit.sh
 
+      - name: Verify management API authorization
+        run: |
+          python3 tests/test_management_security.py
+
   sanitizer:
     name: Sanitizer Build
     runs-on: ubuntu-latest

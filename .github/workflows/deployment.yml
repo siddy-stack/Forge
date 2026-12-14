@@ -144,6 +144,15 @@ jobs:
         run: |
           python3 tests/test_management_bridge.py
 
+      - name: Install OpenSSH server for end-to-end tunnel test
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y openssh-server
+
+      - name: Verify key-only SSH tunneling into private dashboard
+        run: |
+          bash tests/test_management_tunnel.sh
+
       - name: Capture bridge logs
         if: always()
         run: |

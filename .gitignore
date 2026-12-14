@@ -1,4 +1,4 @@
-# Build and CMake
+# Build outputs
 build/
 build-*/
 buiild/
@@ -6,12 +6,12 @@ cmake-build-*/
 CMakeFiles/
 CMakeCache.txt
 cmake_install.cmake
-Makefile
 compile_commands.json
 CTestTestfile.cmake
+Makefile
 _deps/
 
-# Build artifacts
+# Artifacts
 *.o
 *.obj
 *.a
@@ -20,46 +20,59 @@ _deps/
 *.dll
 *.exe
 *.out
-forge
-forge_protocol_test
-forge_protocol_client
-
-# Secrets and local environment
-.env
-.env.*
-!.env.example
-
-# Caches, logs, profiler and debug
-.cache/
-*.log
-logs/
-core
-core.*
-*.core
-gdb_history
-*.dSYM/
 *.gcda
 *.gcno
 *.profraw
+*.dSYM/
 
-# Editors and OS
+# Credentials / environment
+.env
+.env.*
+!.env.example
+*.secret
+*.pem
+*.key
+
+# Editors and caches
+.cache/
 .vscode/
 !.vscode/settings.json
 !.vscode/tasks.json
 !.vscode/launch.json
 !.vscode/extensions.json
 .idea/
-*.iml
 .vs/
+*.iml
 *.suo
 *.user
 *.userosscache
 *.sln.docstates
-.DS_Store
-Thumbs.db
-Desktop.ini
+
+# Logs and temp
+*.log
+logs/
+audit-results.txt
+core
+core.*
+*.core
+gdb_history
 *.tmp
 *.temp
 *.swp
 *.swo
 *~
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Built targets
+forge
+forge_protocol_test
+forge_protocol_client
+forge_connection_test
+forge_connection_manager_test
+forge_client_handler_test
+forge_metrics_test
+forge_management_api_test
+forge_load_client
+forge_protocol_load_client

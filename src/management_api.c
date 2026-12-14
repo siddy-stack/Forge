@@ -513,6 +513,7 @@ static int forge_management_api_build_event(char *response,
  * Administrative requests require an explicitly configured token.
  * Only inspect HTTP header lines, not the request body. The optional
  * Administrative controls are unavailable without an explicit token.
+ * Browser-originated control requests must come from the same local API origin.
  */
 static int forge_management_api_is_authorized(const ForgeManagementApi *api,
                                               const ForgeManagementClient *client)
@@ -523,6 +524,8 @@ static int forge_management_api_is_authorized(const ForgeManagementApi *api,
     size_t token_length;
     unsigned int mismatch = 0U;
     int authorization_count = 0;
+    char allowed_loopback[64];
+    char allowed_localhost[64];
 
     if (api == NULL || client == NULL || api->auth_token[0] == '\0')
     {
@@ -536,6 +539,10 @@ static int forge_management_api_is_authorized(const ForgeManagementApi *api,
     }
 
     token_length = strlen(api->auth_token);
+    (void)snprintf(allowed_loopback, sizeof(allowed_loopback),
+                   "http://127.0.0.1:%u", (unsigned int)api->port);
+    (void)snprintf(allowed_localhost, sizeof(allowed_localhost),
+                   "http://localhost:%u", (unsigned int)api->port);
     line = strstr(client->request, "\r\n");
     if (line == NULL)
     {
@@ -576,6 +583,25 @@ static int forge_management_api_is_authorized(const ForgeManagementApi *api,
             {
                 mismatch |= (unsigned char)value[sizeof(prefix) - 1U + index] ^
                             (unsigned char)api->auth_token[index];
+            }
+        }
+
+        if ((size_t)(end - line) >= sizeof("Origin:") - 1U &&
+            strncasecmp(line, "Origin:", sizeof("Origin:") - 1U) == 0)
+        {
+            const char *origin = line + sizeof("Origin:") - 1U;
+            size_t origin_length;
+            while (origin < end && (*origin == ' ' || *origin == '\t'))
+            {
+                origin++;
+            }
+            origin_length = (size_t)(end - origin);
+            if ((origin_length != strlen(allowed_loopback) ||
+                 memcmp(origin, allowed_loopback, origin_length) != 0) &&
+                (origin_length != strlen(allowed_localhost) ||
+                 memcmp(origin, allowed_localhost, origin_length) != 0))
+            {
+                return 0;
             }
         }
 

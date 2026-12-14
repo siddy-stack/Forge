@@ -1,0 +1,20 @@
+services:
+  forge:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: forge:local
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 15s
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "127.0.0.1:8080:8080/tcp"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 128
+    mem_limit: 256m

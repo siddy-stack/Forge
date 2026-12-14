@@ -11,6 +11,8 @@ services:
     # bash scripts/generate_management_env.sh (never use .env.example values).
     env_file:
       - .env
+    environment:
+      FORGE_REQUIRE_MANAGEMENT_TOKEN: "1"
     # Only the multiplayer TCP listener is published, on host loopback.
     # Port 8081 stays inside the container and binds to its own loopback.
     ports:

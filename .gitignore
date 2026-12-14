@@ -61,3 +61,12 @@ gdb_history
 .env
 .env.*
 !.env.example
+
+# Runtime credentials / local environments
+.env
+.env.*
+!.env.example
+
+# Editor caches and stray build trees
+.cache/
+buiild/

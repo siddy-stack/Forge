@@ -5,7 +5,7 @@ set -euo pipefail
 # The output file is not overwritten, and the secret is never printed.
 destination="${1:-.env}"
 
-if [[ -e "$destination" ]]; then
+if [[ -e "$destination" || -L "$destination" ]]; then
     echo "Refusing to overwrite existing token file: $destination" >&2
     exit 1
 fi

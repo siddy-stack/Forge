@@ -36,6 +36,10 @@ jobs:
           chmod +x scripts/audit.sh
           ./scripts/audit.sh
 
+      - name: Verify management API authorization
+        run: |
+          python3 tests/test_management_security.py
+
   sanitizer:
     name: Sanitizer Build
     runs-on: ubuntu-latest
@@ -63,6 +67,72 @@ jobs:
         run: |
           cmake --build build-sanitizer
 
-      - name: Run protocol tests with sanitizers
+      - name: Run all unit tests with sanitizers
         run: |
           ./build-sanitizer/forge_protocol_test
+          ./build-sanitizer/forge_connection_test
+          ./build-sanitizer/forge_connection_manager_test
+          ./build-sanitizer/forge_client_handler_test
+          ./build-sanitizer/forge_metrics_test
+          ./build-sanitizer/forge_management_api_test
+
+  benchmark:
+    name: M9 Load Smoke Benchmarks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake curl python3
+
+      - name: Build benchmark clients and server
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel 2
+
+      - name: Run bounded benchmarks
+        env:
+          FORGE_BENCH_CONNECTIONS: "30"
+          FORGE_BENCH_PROTOCOL_CLIENTS: "10"
+          FORGE_BENCH_MESSAGES_PER_CLIENT: "10"
+        run: |
+          bash scripts/benchmark.sh
+
+      - name: Upload benchmark evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forge-benchmark-results
+          path: build/benchmark-results/
+          if-no-files-found: warn
+
+  stress:
+    name: M9 Connection Saturation (up to 10000)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Forge
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel 2
+
+      - name: Run 100, 1000, 5000 and 10000-client stress profiles
+        run: |
+          python3 tools/stress_connections.py --counts 100 1000 5000 10000 --parallel 128
+
+      - name: Upload stress results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: forge-connection-stress-results
+          path: build/stress-results/
+          if-no-files-found: warn

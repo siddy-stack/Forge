@@ -1,4 +1,4 @@
-# Build outputs
+# Build products and CMake
 build/
 build-*/
 buiild/
@@ -6,12 +6,12 @@ cmake-build-*/
 CMakeFiles/
 CMakeCache.txt
 cmake_install.cmake
-Makefile
 compile_commands.json
 CTestTestfile.cmake
 _deps/
+Makefile
 
-# Compiled binaries and objects
+# C/C++ binaries
 *.o
 *.obj
 *.a
@@ -24,7 +24,15 @@ forge
 forge_protocol_test
 forge_protocol_client
 
-# Debug / IDE / generated caches
+# Secrets and local deployment environment
+.env
+.env.*
+!.env.example
+deploy/systemd/forge.env
+*.pem
+*.key
+
+# Editor, caches, OS
 .cache/
 .vscode/
 !.vscode/settings.json
@@ -34,31 +42,26 @@ forge_protocol_client
 .vs/
 .idea/
 *.iml
-core
-core.*
-*.core
-gdb_history
-
-# Secrets and environment
-.env
-.env.*
-!.env.example
-
-# Benchmark and analysis output
-*.log
-logs/
-audit-results.txt
-*.gcda
-*.gcno
-*.profraw
-*.dSYM/
-
-# OS / temporary files
+*.suo
+*.user
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Test results, logs, crash reports
+*.log
+logs/
 *.tmp
 *.temp
 *.swp
 *.swo
 *~
+core
+core.*
+*.core
+gdb_history
+*.dSYM/
+*.gcda
+*.gcno
+*.profraw
+audit-results.txt

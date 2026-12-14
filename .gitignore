@@ -1,4 +1,4 @@
-# Build products and CMake
+# Build and CMake
 build/
 build-*/
 buiild/
@@ -6,12 +6,12 @@ cmake-build-*/
 CMakeFiles/
 CMakeCache.txt
 cmake_install.cmake
+Makefile
 compile_commands.json
 CTestTestfile.cmake
 _deps/
-Makefile
 
-# C/C++ binaries
+# Build artifacts
 *.o
 *.obj
 *.a
@@ -24,38 +24,15 @@ forge
 forge_protocol_test
 forge_protocol_client
 
-# Secrets and local deployment environment
+# Secrets and local environment
 .env
 .env.*
 !.env.example
-deploy/systemd/forge.env
-*.pem
-*.key
 
-# Editor, caches, OS
+# Caches, logs, profiler and debug
 .cache/
-.vscode/
-!.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/launch.json
-!.vscode/extensions.json
-.vs/
-.idea/
-*.iml
-*.suo
-*.user
-.DS_Store
-Thumbs.db
-Desktop.ini
-
-# Test results, logs, crash reports
 *.log
 logs/
-*.tmp
-*.temp
-*.swp
-*.swo
-*~
 core
 core.*
 *.core
@@ -64,4 +41,25 @@ gdb_history
 *.gcda
 *.gcno
 *.profraw
-audit-results.txt
+
+# Editors and OS
+.vscode/
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+*.iml
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.tmp
+*.temp
+*.swp
+*.swo
+*~

@@ -1,4 +1,4 @@
-# Build trees and generated CMake output
+# Build output
 build/
 build-*/
 buiild/
@@ -11,7 +11,16 @@ compile_commands.json
 CTestTestfile.cmake
 _deps/
 
-# Object files and binaries
+# Artifacts and IDE caches
+.cache/
+.vscode/
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+.vs/
+*.iml
 *.o
 *.obj
 *.a
@@ -20,53 +29,31 @@ _deps/
 *.dll
 *.exe
 *.out
-forge
-forge_*_test
-forge_protocol_client
-forge_load_client
-forge_protocol_load_client
-
-# IDE and indexing
-.cache/
-.vscode/
-!.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/launch.json
-!.vscode/extensions.json
-.vs/
-.idea/
-*.iml
-
-# OS, temporary, debugging and logs
-.DS_Store
-Thumbs.db
-Desktop.ini
 *.log
 logs/
+core
+core.*
+*.core
+*.gcda
+*.gcno
+*.profraw
+*.dSYM/
+
+# Secret local deployment configuration
+.env
+.env.*
+!.env.example
+deploy/systemd/forge.env
+
+# Temporary / OS files
 *.tmp
 *.temp
 *.swp
 *.swo
 *~
-core
-core.*
-*.core
-gdb_history
-*.dSYM/
-*.gcda
-*.gcno
-*.profraw
+.DS_Store
+Thumbs.db
+Desktop.ini
 
-# Deployment secrets
-.env
-.env.*
-!.env.example
-
-# Runtime credentials / local environments
-.env
-.env.*
-!.env.example
-
-# Editor caches and stray build trees
-.cache/
-buiild/
+# Generated testing evidence
+audit-results.txt

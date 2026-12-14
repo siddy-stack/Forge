@@ -1,13 +1,7 @@
----
-
-# `.gitignore`
-```gitignore
-# ==============================
-# Build
-# ==============================
-
+# Build trees and generated CMake output
 build/
 build-*/
+buiild/
 cmake-build-*/
 CMakeFiles/
 CMakeCache.txt
@@ -17,11 +11,7 @@ compile_commands.json
 CTestTestfile.cmake
 _deps/
 
-
-# ==============================
-# Compiled files
-# ==============================
-
+# Object files and binaries
 *.o
 *.obj
 *.a
@@ -30,96 +20,44 @@ _deps/
 *.dll
 *.exe
 *.out
+forge
+forge_*_test
+forge_protocol_client
+forge_load_client
+forge_protocol_load_client
 
-
-# ==============================
-# Debugging
-# ==============================
-
-core
-core.*
-*.core
-gdb_history
-
-
-# ==============================
-# IDE - VS Code
-# ==============================
-
+# IDE and indexing
+.cache/
 .vscode/
 !.vscode/settings.json
 !.vscode/tasks.json
 !.vscode/launch.json
 !.vscode/extensions.json
-
-
-# ==============================
-# Visual Studio
-# ==============================
-
 .vs/
-*.suo
-*.user
-*.userosscache
-*.sln.docstates
-
-
-# ==============================
-# CLion / JetBrains
-# ==============================
-
 .idea/
 *.iml
 
-
-# ==============================
-# OS files
-# ==============================
-
+# OS, temporary, debugging and logs
 .DS_Store
 Thumbs.db
 Desktop.ini
-
-
-# ==============================
-# Logs
-# ==============================
-
 *.log
 logs/
-
-
-# ==============================
-# Temporary files
-# ==============================
-
 *.tmp
 *.temp
 *.swp
 *.swo
 *~
-
-# ==============================
-# CMake
-# ==============================
-CMakeCache.txt
-CMakeFiles/
-cmake_install.cmake
-compile_commands.json
-Makefile
-
-
-# ==============================
-# Debug / sanitizer output
-# ==============================
+core
+core.*
+*.core
+gdb_history
 *.dSYM/
 *.gcda
 *.gcno
 *.profraw
 
-# ==============================
-# Executables
-# ==============================
-forge
-forge_protocol_test
-forge_protocol_client
+# Deployment secrets
+.env
+.env.*
+!.env.example

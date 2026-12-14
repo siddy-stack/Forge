@@ -928,6 +928,25 @@ int forge_management_api_start(ForgeManagementApi *api,
         return -1;
     }
 
+    /*
+     * Local development may run without a token (read-only endpoints).
+     * Deployed services set FORGE_REQUIRE_MANAGEMENT_TOKEN=1 to fail
+     * closed unless a separately generated management credential exists.
+     */
+    {
+        const char *required = getenv("FORGE_REQUIRE_MANAGEMENT_TOKEN");
+        const char *configured = getenv("FORGE_MANAGEMENT_TOKEN");
+
+        if (required != NULL && strcmp(required, "1") == 0 &&
+            (configured == NULL || strlen(configured) < 32U ||
+             strlen(configured) >= sizeof(api->auth_token)))
+        {
+            fprintf(stderr,
+                    "Deployment requires a management token of 32-127 characters.\n");
+            return -1;
+        }
+    }
+
     api->listener_fd = forge_network_create_local_listener(port);
 
     if (api->listener_fd == -1 ||

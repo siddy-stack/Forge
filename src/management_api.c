@@ -941,8 +941,7 @@ int forge_management_api_start(ForgeManagementApi *api,
             (configured == NULL || strlen(configured) < 32U ||
              strlen(configured) >= sizeof(api->auth_token)))
         {
-            fprintf(stderr,
-                    "Deployment requires a management token of 32-127 characters.\n");
+            fprintf(stderr, "Deployment management token missing or weak.\n");
             return -1;
         }
     }

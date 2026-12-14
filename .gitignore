@@ -6,12 +6,12 @@ cmake-build-*/
 CMakeFiles/
 CMakeCache.txt
 cmake_install.cmake
-compile_commands.json
 Makefile
+compile_commands.json
 CTestTestfile.cmake
 _deps/
 
-# Binary objects
+# Compiled binaries and objects
 *.o
 *.obj
 *.a
@@ -20,53 +20,45 @@ _deps/
 *.dll
 *.exe
 *.out
+forge
+forge_protocol_test
+forge_protocol_client
 
-# Debugging, tooling and editor
+# Debug / IDE / generated caches
 .cache/
 .vscode/
 !.vscode/settings.json
 !.vscode/tasks.json
 !.vscode/launch.json
 !.vscode/extensions.json
-.idea/
 .vs/
-*.suo
-*.user
+.idea/
 *.iml
 core
 core.*
 *.core
 gdb_history
 
-# Environment and secrets
+# Secrets and environment
 .env
 .env.*
 !.env.example
-*.pem
-*.key
 
-# Logs, temporary files and generated benchmark output
+# Benchmark and analysis output
 *.log
 logs/
+audit-results.txt
+*.gcda
+*.gcno
+*.profraw
+*.dSYM/
+
+# OS / temporary files
+.DS_Store
+Thumbs.db
+Desktop.ini
 *.tmp
 *.temp
 *.swp
 *.swo
 *~
-audit-results.txt
-
-# OS files
-.DS_Store
-Thumbs.db
-Desktop.ini
-
-# Sanitizer/profiler output
-*.dSYM/
-*.gcda
-*.gcno
-*.profraw
-
-# Executables
-forge
-forge_protocol_test
-forge_protocol_client

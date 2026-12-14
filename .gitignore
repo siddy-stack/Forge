@@ -57,3 +57,10 @@ Desktop.ini
 
 # Generated testing evidence
 audit-results.txt
+
+# Secrets and generated caches
+.env
+.env.*
+!.env.example
+.cache/
+buiild/

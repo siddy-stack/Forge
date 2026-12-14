@@ -1,0 +1,21 @@
+# Example sshd_config Match block for a dedicated tunnel-only account.
+#
+# IMPORTANT: place this Match block at the END of the main
+# /etc/ssh/sshd_config file, after normal sshd directives. Inserting
+# Match in an early Include file can unintentionally change settings
+# for other users that follow it.
+#
+# For native systemd, replace 18081 with 8081 in PermitOpen.
+# Verify configuration with sshd -t and sshd -T -C before reload.
+Match User forge-tunnel
+    AuthenticationMethods publickey
+    PasswordAuthentication no
+    KbdInteractiveAuthentication no
+    AllowTcpForwarding local
+    PermitOpen 127.0.0.1:18081
+    PermitTTY no
+    X11Forwarding no
+    AllowAgentForwarding no
+    PermitTunnel no
+    PermitUserRC no
+    MaxSessions 0

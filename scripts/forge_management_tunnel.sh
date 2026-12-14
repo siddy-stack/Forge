@@ -36,7 +36,15 @@ echo "Opening SSH-only Forge management tunnel."
 echo "Dashboard: http://127.0.0.1:8081/dashboard"
 echo "Close with Ctrl+C. No management port is exposed publicly."
 
+ssh_options=()
+if [[ -n "${FORGE_SSH_CONFIG_FILE:-}" ]]; then
+    # Optional operator-provided SSH config file; useful for CI and
+    # custom SSH ports without weakening host-key verification.
+    ssh_options+=(-F "$FORGE_SSH_CONFIG_FILE")
+fi
+
 exec ssh -N -T \
+    "${ssh_options[@]}" \
     -o BatchMode=yes \
     -o StrictHostKeyChecking=yes \
     -o ExitOnForwardFailure=yes \

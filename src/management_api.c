@@ -515,8 +515,9 @@ static int forge_management_api_build_event(char *response,
  * Administrative controls are unavailable without an explicit token.
  * Browser-originated control requests must come from the same local API origin.
  */
-static int forge_management_api_is_authorized(const ForgeManagementApi *api,
-                                              const ForgeManagementClient *client)
+static int
+forge_management_api_is_authorized(const ForgeManagementApi *api,
+                                   const ForgeManagementClient *client)
 {
     static const char prefix[] = "Bearer ";
     const char *line;
@@ -638,7 +639,8 @@ static int forge_management_api_prepare_response(
             client->response, sizeof(client->response),
             (ForgeHttpStatus){.code = 403, .text = "Forbidden"},
             (ForgeHttpResponseContent){.content_type = "application/json",
-                                       .body = "{\"error\":\"admin token required\"}"});
+                                       .body =
+                                           "{\"error\":\"admin token required\"}"});
         client->response_size = (size_t)response_size;
         client->response_offset = 0;
         return response_size < 0 ? -1 : 0;

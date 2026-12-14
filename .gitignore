@@ -64,3 +64,10 @@ audit-results.txt
 !.env.example
 .cache/
 buiild/
+
+# Deployment secrets and generated data
+.env
+.env.*
+!.env.example
+.cache/
+buiild/

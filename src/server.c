@@ -240,11 +240,33 @@ static void forge_server_handle_event(
     uint32_t events = event->events;
     int disconnect_file_descriptor = -1;
 
+    const int was_accepting =
+        accepting_connections != NULL ? *accepting_connections : 0;
+
     if (forge_management_api_handle_event(
             management_api, event_loop, event, metrics, connection_manager,
             logs, &forge_shutdown_requested, accepting_connections,
             &disconnect_file_descriptor))
     {
+        /*
+         * Pausing must also remove the listening socket from epoll.
+         * Otherwise a pending TCP connection keeps EPOLLIN ready and
+         * the event loop spins continuously while accepts are paused.
+         */
+        if (accepting_connections != NULL &&
+            was_accepting != *accepting_connections)
+        {
+            int result = *accepting_connections != 0
+                             ? forge_event_loop_add(
+                                   event_loop, server_file_descriptor, EPOLLIN)
+                             : forge_event_loop_remove(event_loop,
+                                                       server_file_descriptor);
+            if (result == -1)
+            {
+                *accepting_connections = was_accepting;
+            }
+        }
+
         if (disconnect_file_descriptor >= 0)
         {
             forge_server_remove_connection(event_loop, connection_manager,
@@ -262,11 +284,13 @@ static void forge_server_handle_event(
         return;
     }
 
-    if (file_descriptor == server_file_descriptor &&
-        accepting_connections != NULL && *accepting_connections != 0)
+    if (file_descriptor == server_file_descriptor)
     {
-        forge_server_accept_clients(server_file_descriptor, event_loop,
-                                    connection_manager, metrics, logs);
+        if (accepting_connections != NULL && *accepting_connections != 0)
+        {
+            forge_server_accept_clients(server_file_descriptor, event_loop,
+                                        connection_manager, metrics, logs);
+        }
 
         return;
     }

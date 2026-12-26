@@ -124,9 +124,9 @@ jobs:
           docker compose -f compose.yaml -f compose.management-ssh.yaml config --quiet
           bash -n scripts/forge_management_tunnel.sh
 
-      - name: Start Forge and private management bridge
+      - name: Start Forge with co-located private management bridge
         run: |
-          docker compose -f compose.yaml -f compose.management-ssh.yaml up --build -d
+          docker compose -f compose.yaml -f compose.management-ssh.yaml up --build -d --remove-orphans
 
       - name: Verify bridge responsiveness
         run: |
@@ -140,7 +140,7 @@ jobs:
           done
           test "$success" -eq 1
 
-      - name: Check localhost-only port publishing and admin controls
+      - name: Check private bridge, auth, and Forge-only restart recovery
         run: |
           python3 tests/test_management_bridge.py
 

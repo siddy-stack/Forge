@@ -8,6 +8,7 @@ import json
 import pathlib
 import socket
 import subprocess
+import time
 import urllib.error
 import urllib.request
 
@@ -79,6 +80,35 @@ def main():
         result, _ = api(method, path, token, origin)
         assert result == expected, f"{method} {path}: {result}, expected {expected}"
 
+    # Reproduce the EC2 failure: restart only the Forge container,
+    # not the entire Compose project. The proxy must recover automatically.
+    subprocess.run(["docker", "restart", container_id], check=True, timeout=30)
+
+    deadline = time.monotonic() + 40
+    while time.monotonic() < deadline:
+        try:
+            code, body = api("GET", "/api/status")
+            if code == 200 and json.loads(body)["status"] == "running":
+                health = subprocess.check_output(
+                    ["docker", "inspect", "-f", "{{.State.Health.Status}}",
+                     container_id], text=True,
+                ).strip()
+                if health == "healthy":
+                    break
+        except (OSError, urllib.error.URLError, ValueError, subprocess.CalledProcessError):
+            pass
+        time.sleep(0.5)
+    else:
+        raise AssertionError("Management bridge did not recover after docker restart")
+
+    # Authentication and controls must still work after independent restart.
+    for method, path, token, origin, expected in cases:
+        result, _ = api(method, path, token, origin)
+        assert result == expected, (
+            f"After restart: {method} {path}: {result}, expected {expected}"
+        )
+
+    print("M12: bridge recovered automatically after Forge-only docker restart.")
     print("M11: loopback bridge, authenticated controls and Origin checks passed.")
 
 

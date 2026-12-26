@@ -1,27 +1,25 @@
-# Optional M11 private management bridge for Docker Compose.
-# Always use alongside compose.yaml; never publish container port 8081.
-# Access from a remote workstation only through the authenticated SSH tunnel.
+# Optional private management gateway. The proxy runs alongside Forge
+# in its own container, so 'docker restart forge-forge-1' restarts both.
+# Always use alongside compose.yaml. Do not publish container TCP 8081.
+# Remote access is via a restricted SSH tunnel to host loopback TCP 18081.
 services:
   forge:
+    entrypoint:
+      - /usr/local/bin/forge-with-management-bridge
     ports:
       - "127.0.0.1:18081:18081/tcp"
-
-  management-bridge:
-    image: alpine/socat:1.8.1.3
-    network_mode: "service:forge"
-    depends_on:
-      forge:
-        condition: service_healthy
-    command:
-      - "TCP-LISTEN:18081,bind=0.0.0.0,reuseaddr,fork"
-      - "TCP:127.0.0.1:8081"
-    restart: unless-stopped
-    init: true
-    user: "65534:65534"
-    read_only: true
-    cap_drop:
-      - ALL
-    security_opt:
-      - no-new-privileges:true
-    pids_limit: 64
-    mem_limit: 64m
+    # Include the proxy in health checks: the dashboard must stay reachable.
+    healthcheck:
+      test:
+        - CMD
+        - curl
+        - --fail
+        - --silent
+        - --show-error
+        - --max-time
+        - "2"
+        - http://127.0.0.1:18081/api/status
+      interval: 15s
+      timeout: 3s
+      start_period: 10s
+      retries: 3

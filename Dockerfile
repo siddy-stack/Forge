@@ -14,11 +14,12 @@ RUN cmake -S . -B /tmp/forge-build -DCMAKE_BUILD_TYPE=Release \
 
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    ca-certificates curl \
+    ca-certificates curl socat \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system --gid 10001 forge \
     && useradd --system --uid 10001 --gid forge --home-dir /nonexistent --shell /usr/sbin/nologin forge
 COPY --from=build --chown=forge:forge /tmp/forge-build/forge /usr/local/bin/forge
+COPY --chmod=0755 scripts/forge_with_management_bridge.sh /usr/local/bin/forge-with-management-bridge
 USER forge:forge
 EXPOSE 8080
 STOPSIGNAL SIGTERM

@@ -7,12 +7,13 @@ API on 127.0.0.1:8081**. Do not expose the management API directly
 on the internet. Remote administration uses an authenticated,
 encrypted OpenSSH tunnel, not a public HTTP endpoint.
 
-The Docker deployment uses an optional `socat` bridge sharing Forge's
-network namespace:
+The Docker deployment optionally runs a `socat` TCP proxy **inside the same
+Forge container**. This avoids stale network namespace references when the
+Forge container restarts independently:
 
 ```text
-Your laptop                    VPS host                 Docker namespace
-Browser http://127.0.0.1:8081 --SSH--> 127.0.0.1:18081 --> bridge:18081
+Your laptop                    VPS host                 Forge container
+Browser http://127.0.0.1:8081 --SSH--> 127.0.0.1:18081 --> socat:18081
                                                               |
                                                               v
                                                   Forge 127.0.0.1:8081
@@ -42,7 +43,7 @@ From the repository root on the VPS:
 bash scripts/generate_management_env.sh .env
 
 docker compose -f compose.yaml -f compose.management-ssh.yaml config --quiet
-docker compose -f compose.yaml -f compose.management-ssh.yaml up -d --build
+docker compose -f compose.yaml -f compose.management-ssh.yaml up -d --build --remove-orphans
 docker compose -f compose.yaml -f compose.management-ssh.yaml ps
 
 # Management must NOT be published on 0.0.0.0 or on host TCP 8081.
@@ -55,11 +56,30 @@ Expected host port mapping: `127.0.0.1:18081`. The Compose
 override must be included for `up`, `down`, `ps`, and upgrades.
 Do not add `0.0.0.0:18081:18081` or `8081:8081`.
 
-The management bridge is an opt-in sidecar, not a second public
-management server. It shares Forge's container network namespace,
-so do not attach untrusted containers to the Compose network.
-Restrict untrusted users' access to the Docker daemon; Docker
-access effectively grants host-level control.
+The management bridge is an opt-in **process inside the Forge container**,
+not a second public management server or a separate Docker sidecar.
+The Compose override replaces the entrypoint with a small launcher
+that starts `socat` and then `exec`s Forge. Both run under the same
+unprivileged `forge` user. The default Compose file still runs only
+Forge and never starts the bridge.
+
+**Migrating from the M11 sidecar:** use `up -d --build --remove-orphans`
+with both Compose files to delete the obsolete
+`forge-management-bridge-1` container. The running game clients will
+disconnect during the upgrade. No AWS Security Group changes or token
+rotation are required. Keep untrusted containers off the Compose
+network; restrict Docker daemon access as host-level control.
+
+**Restart regression check** (on the VPS, not your laptop):
+```bash
+docker restart "$(docker compose -f compose.yaml \
+  -f compose.management-ssh.yaml ps -q forge)"
+curl --retry 10 --retry-delay 1 --retry-connrefused --fail --max-time 3 \
+  http://127.0.0.1:18081/api/status
+```
+After restart, both Forge and the management proxy restart together.
+The dashboard should reconnect through the existing SSH tunnel.
+A production healthcheck on the override covers the proxy endpoint.
 
 ## SSH access — dedicated tunnel-only identity
 
@@ -157,7 +177,8 @@ loopback bridge. It will fail rather than prompt for a password.
 
 ## Smoke tests and rollback
 
-CI checks a fully started Forge + bridge deployment, verifies
+CI checks a fully started Forge-with-bridge deployment, performs a
+Forge-only Docker restart and validates automatic bridge recovery, verifies
 host-loopback-only port mappings, confirms TCP 8081 is unavailable
 on the host, checks authentication and Origin rejection, and runs
 existing binary PING/PONG and sanitizer suites.
